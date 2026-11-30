@@ -24,6 +24,7 @@ import json
 import os
 import sys
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -37,7 +38,11 @@ MARKETS = {
         "scan": "egypt", "head": "المؤشر", "name": "EGX30", "sub_name": "EGX30 ", "card_name": "المؤشر",
         "breadth_note": " في EGX30", "subs_note": "تغيّرات المؤشرات الفرعية وفوتسي مصر من تريدنج فيو عند الإغلاق",
         "open": (10, 0), "close": (14, 30), "give_up": (15, 45),
-        "final_after": (15, 0),   # the last EGX30 value lands about 14:40 and TradingView shows it 15 minutes later (14:55)
+        "final_after": (15, 0),   # fallback: by 15:00 the delayed feeds have long shown the final EGX30
+        # closing auction 14:15-14:30 (random cut-off 14:23-14:25). TradingView and Yahoo both run 15 minutes late: on 30 Nov they
+        # froze on the pre-auction value 14:31-14:40, then both showed the final (Yahoo print stamped 14:25:13) at 14:40.
+        "post_at": (14, 45),      # made and posted at 14:45 Cairo (user, 30 Nov) once the auction print is in, else the 15:00 fallback
+        "auction": {"yahoo": "^CASE30", "from": (14, 23)},   # a Yahoo print stamped from here on is the closing auction's
         "logo": {"xchg": "egx-logo.png", "kanz": [84, 38, 56], "box": [358.2, 30.9, 77.7]},
         "indices": [  # (TradingView symbol, bar label, short name for text)
             ("EGX:EGX30", "أكبر 30 شركة EGX30", "أكبر 30 شركة"),
@@ -220,6 +225,22 @@ def tv_breadth(cfg, homes=None):
         return {"total": len(rows), "up": len(up), "down": len(rest), "flat": sum(1 for r in rows if not r[1]),
                 "vol_down_pct": vol_down, "vol_up_pct": 100 - vol_down}
     return {s: one(s) for s in homes} if homes else one(cfg["home"])
+
+
+def auction_close(cfg, tz, today, at):
+    """(value, print time) of the home index's closing-auction print on Yahoo, or None. Yahoo runs 15 minutes late like TradingView,
+    but its print time tells the auction result apart from the frozen pre-auction value."""
+    sym, start = cfg["auction"]["yahoo"], cfg["auction"]["from"]
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=1d&interval=1d"
+    try:
+        meta = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20))
+        meta = meta["chart"]["result"][0]["meta"]
+        printed = dt.datetime.fromtimestamp(meta["regularMarketTime"], tz)
+        if printed.date() == today and printed >= at(start):
+            return float(meta["regularMarketPrice"]), printed
+    except Exception as e:  # noqa: BLE001  (Yahoo down: the slower TradingView-only rule still applies)
+        print("Yahoo:", e, flush=True)
+    return None
 
 
 def kanz_conn():
@@ -685,7 +706,14 @@ def main():
                 price, _, upd = kanz_live(cfg["kanz"])
                 kanz_ok = same_price(price, idx[cfg["home"]]["close"]) and upd.astimezone(tz) >= at(cfg["close"])
             stable = time.time() - since_t >= STABLE_SECS
-            if now >= at(cfg["final_after"]) and now >= at(cfg.get("post_at", cfg["final_after"])) and stable and kanz_ok:
+            due = now >= at(cfg.get("post_at", cfg["final_after"]))
+            auc = auction_close(cfg, tz, today, at) if due and "auction" in cfg else None
+            if auc and same_price(auc[0], idx[cfg["home"]]["close"]) and kanz_ok:   # the auction print is in and TradingView shows it
+                print(f"{now:%H:%M:%S} close confirmed: {cfg['home']} {auc[0]} = {cfg['auction']['yahoo']} auction print of {auc[1]:%H:%M:%S}", flush=True)
+                break
+            if auc:
+                print(f"{now:%H:%M:%S} auction print {auc[0]} not on TradingView yet ({idx[cfg['home']]['close']})", flush=True)
+            if due and now >= at(cfg["final_after"]) and stable and kanz_ok:
                 break
             if now >= at(cfg["give_up"]):
                 status = "NEEDS REVIEW"
