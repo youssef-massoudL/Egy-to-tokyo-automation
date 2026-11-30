@@ -2,7 +2,7 @@
 
 Usage (from the repo root): python post/social_post.py [--dry-run]     (reads post_result.json)
 Same Zernio setup as the reel (cloud/zernio_post.py): off unless ZERNIO_POST_ENABLED=true, the platforms in
-ZERNIO_PLATFORMS (default facebook,twitter), the key in ZERNIO_API_KEY. Only a post with status OK goes out; a
+ZERNIO_PLATFORMS (default facebook,twitter; never Instagram, where the team posts a story by hand), the key in ZERNIO_API_KEY. Only a post with status OK goes out; a
 NEEDS REVIEW post waits for a person. post/run_one.py calls this on real runs only, never on a redo, and before Slack
 so the Slack message carries the links. One platform failing does not stop the others; the script fails at the end.
 ZERNIO_TEST=1 (the "private social test" box on a test run): Facebook only, as an unpublished draft.
@@ -55,6 +55,9 @@ def main():
     unknown = [p for p in platforms if p not in SHAPE]
     if unknown:
         raise SystemExit(f"ZERNIO_PLATFORMS has platforms this script does not post images to: {', '.join(unknown)}")
+    if "instagram" in platforms:   # the close posts go to Instagram as a story, by hand (user, 30 Nov); the reel keeps posting there
+        print("instagram skipped: the close posts are put on Instagram as a story by hand")
+        platforms = [p for p in platforms if p != "instagram"]
     if test:
         for p in platforms:
             if p != "facebook":

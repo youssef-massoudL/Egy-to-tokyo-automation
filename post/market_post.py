@@ -52,7 +52,9 @@ MARKETS = {
         "tz": "Asia/Riyadh", "city": "الرياض", "currency": "بالريال", "home": "TADAWUL:TASI", "kanz": ("TADAWUL", "TASI"),
         "scan": "ksa", "head": "تاسي", "name": "تاسي", "sub_name": "", "card_name": "تاسي",
         "breadth_note": "", "subs_note": "تغيّرات المؤشرات الفرعية من تريدنج فيو عند الإغلاق",
-        "open": (10, 0), "close": (15, 0), "final_after": (15, 25), "give_up": (16, 15),
+        "open": (10, 0), "close": (15, 0), "final_after": (15, 25), "give_up": (17, 0),
+        # closing auction 15:00-15:10, trade at last until 15:20 Riyadh (14:20 Cairo); TradingView shows it 15 minutes later
+        "post_at": (16, 15),      # made and posted at 15:15 Cairo, after the EGX post (user, 30 Nov)
         "logo": {"xchg": "saudi-exchange-logo.png", "kanz": [82.4, 36.7, 46.9], "box": [302.7, 37.1, 66.4]},
         "indices": [
             ("TADAWUL:TASI", "المؤشر العام تاسي", "تاسي"),
@@ -667,6 +669,11 @@ def main():
     if home_time != today and not a.test:
         print(f"{m}: {cfg['home']} has no session today (last bar {home_time}): holiday")
         return 3
+    if not a.test and "post_at" in cfg and now < at(cfg["post_at"]) - dt.timedelta(minutes=2):   # nothing to watch before then
+        print(f"{m}: {now:%H:%M}, made and posted at {cfg['post_at'][0]}:{cfg['post_at'][1]:02d} {cfg['tz']}", flush=True)
+        time.sleep((at(cfg["post_at"]) - dt.timedelta(minutes=2) - now).total_seconds())
+        now = clock()
+        idx = tv_indices(cfg)
     if not a.test:
         last_val, since_t = idx[cfg["home"]]["close"], time.time()
         if now >= at(cfg["final_after"]) + dt.timedelta(minutes=20):   # late start (backup slot): the delayed feed has long settled
@@ -678,7 +685,7 @@ def main():
                 price, _, upd = kanz_live(cfg["kanz"])
                 kanz_ok = same_price(price, idx[cfg["home"]]["close"]) and upd.astimezone(tz) >= at(cfg["close"])
             stable = time.time() - since_t >= STABLE_SECS
-            if now >= at(cfg["final_after"]) and stable and kanz_ok:
+            if now >= at(cfg["final_after"]) and now >= at(cfg.get("post_at", cfg["final_after"])) and stable and kanz_ok:
                 break
             if now >= at(cfg["give_up"]):
                 status = "NEEDS REVIEW"
