@@ -73,8 +73,8 @@ MARKETS = {
 }
 # The Gulf/Egypt markets trade Sun..Thu and their week ends Thursday (defaults below); the US trades Mon..Fri.
 MIDEAST = {"days": (6, 0, 1, 2, 3), "week_end_day": 3, "week_note": "الأسابيع محسوبة من إغلاقات الخميس"}
-MARKETS["egx"].update(MIDEAST, breadth_range=(31, 31))
-MARKETS["tasi"].update(MIDEAST, breadth_range=(240, 320))
+MARKETS["egx"].update(MIDEAST, breadth_range=(30, 30), local_ccy="EGP")   # 30 companies (Valmore counted once)
+MARKETS["tasi"].update(MIDEAST, breadth_range=(240, 320), local_ccy="SAR")
 
 US_INDICES = [   # the same five on every US post; the post's own index goes first
     ("SP:SPX", "إس آند بي 500", "إس آند بي 500"),
@@ -213,10 +213,17 @@ def tv_indices(cfg):
 def tv_breadth(cfg, homes=None):
     """Breadth of the home index (or of each symbol in `homes`, returned as {symbol: breadth}) from one TradingView scan."""
     d = tv_scan(cfg["scan"], {"filter": [{"left": "type", "operation": "equal", "right": "stock"}] + cfg.get("scan_filter", []),
-                              "columns": ["name", "change", "volume", "indexes"], "range": [0, 8000]})
+                              "columns": ["name", "change", "volume", "indexes", "description", "currency"], "range": [0, 8000]})
 
     def one(sym):
         rows = [r["d"] for r in d["data"] if any(i.get("proname") == sym for i in (r["d"][3] or []))]
+        # A company listed twice (EGX30: Valmore Holding in USD as VLMR and in EGP as VLMRA) counts once, by its local-currency
+        # listing: EGX30 is 30 companies, not 31 listings (user, 2 Dec).
+        # Only a foreign-currency twin of a local listing is dropped (US class shares like GOOG/GOOGL both stay).
+        local = cfg.get("local_ccy")
+        if local:
+            has_local = {r[4] for r in rows if r[5] == local}
+            rows = [r for r in rows if r[5] == local or r[4] not in has_local]
         up = [r for r in rows if (r[1] or 0) > 0]
         rest = [r for r in rows if not (r[1] or 0) > 0]          # unchanged counts with the decliners (approved posts)
         vu = sum(r[2] or 0 for r in up)
