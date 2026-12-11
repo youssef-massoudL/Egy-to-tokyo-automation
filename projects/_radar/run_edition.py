@@ -24,18 +24,21 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = Path(__file__).resolve().parent
 ENGINE_ROOT = HERE.parent.parent           # kanz-motion
 import os
+sys.path.insert(0, str(ENGINE_ROOT / "cloud"))
+import look  # noqa: E402  (KANZ_LOOK=news: the newspaper projects; empty: the projects below, as always)
+
 OUT_ROOT = Path(os.environ["RADAR_OUT"]) if os.environ.get("RADAR_OUT") else ENGINE_ROOT.parent / "Market close reels"
 
 # key -> Yahoo symbol, local closing time on its exchange (including the closing auction)
 EDITIONS = {
     "egx": {
-        "project": "market-radar-daily", "file": "kanz-market-close-cairo-tokyo", "tz": "Africa/Cairo", "home": "egx30",
+        "project": look.project("market-radar-daily"), "file": "kanz-market-close-cairo-tokyo", "tz": "Africa/Cairo", "home": "egx30",
         "ready": (14, 42), "give_up": (15, 10), "settle": 4,  # the final EGX30 value lands around 14:40 (4 Nov: 50,439 at 14:33, final 50,650 by 14:40)
         "markets": {"egx30": ("^CASE30", (14, 30)), "tasi": ("^TASI.SR", (15, 20)), "dfmgi": ("DFMGI.AE", (15, 0)), "fadgi": ("FADGI.FGI", (15, 0)),
                     "nifty": ("^NSEI", (15, 30)), "hsi": ("^HSI", (16, 10)), "kospi": ("^KS200", (15, 30)), "n225": ("^N225", (15, 30))},
     },
     "us": {
-        "project": "market-radar-europe-us", "file": "kanz-market-close-europe-newyork", "tz": "America/New_York", "home": "spx",
+        "project": look.project("market-radar-europe-us"), "file": "kanz-market-close-europe-newyork", "tz": "America/New_York", "home": "spx",
         "ready": (16, 1), "give_up": (16, 25), "settle": 3,
         "markets": {"dax": ("^GDAXI", (17, 35)), "cac": ("^FCHI", (17, 35)), "ftse": ("^FTSE", (16, 35)),
                     "dow": ("^DJI", (16, 0)), "spx": ("^GSPC", (16, 0)), "ndq": ("^IXIC", (16, 0))},
@@ -165,7 +168,47 @@ def render(name):
         lock.unlink(missing_ok=True)
 
 
+def render_news(ed, proj, report, date, folder):
+    """The newspaper reel. Raises on any problem: render_locked then makes the dark look from the same data."""
+    sys.path.insert(0, str(HERE.parent / "_radar-news"))
+    import check as news
+    problems, length = news.page(proj)
+    if problems:
+        raise RuntimeError("; ".join(problems))
+    args = [f"projects/{ed['project']}", "--name", date]
+    script = "cloud/render_parallel.py" if os.environ.get("RADAR_PARALLEL") == "1" else "engine/render.py"
+    look.run_limited([sys.executable, script, *args], cwd=ENGINE_ROOT, minutes=45)
+    own = proj / "audio.m4a"
+    final = folder / f"{ed['file']}_{date}.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(proj / "out" / f"{date}.mp4"), "-i", str(own if own.exists() else HERE / "audio.m4a"), "-map", "0:v", "-map", "1:a",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-shortest", str(final)], check=True)
+    problems = news.video(final, length)
+    if problems:
+        raise RuntimeError("; ".join(problems))
+    sheet = folder / f"{ed['file']}_{date}_sheet.jpg"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(final), "-vf", "fps=1,scale=270:-1,tile=8x4", "-frames:v", "1", "-q:v", "3", str(sheet)], check=True)
+    (folder / f"{ed['file']}_{date}_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("LOOK: newspaper")
+    print("video:", final)
+    print("sheet:", sheet)
+    return final
+
+
 def render_locked(ed, proj, report, date, folder):
+    if ed["project"].endswith("-news"):
+        try:
+            return render_news(ed, proj, report, date, folder)
+        except Exception as e:  # noqa: BLE001 - whatever went wrong, the day still gets its reel
+            print(f"::warning::LOOK: the newspaper reel failed ({e}). Making the dark look instead.", flush=True)
+        dark = proj.with_name(ed["project"][:-len("-news")])
+        (dark / "out").mkdir(exist_ok=True)
+        for f in ("data.js", "out/report.json", "out/validation.json"):   # the same numbers, already checked by cloud/validate.py
+            if (proj / f).exists():
+                (dark / f).write_bytes((proj / f).read_bytes())
+        if os.environ.get("GITHUB_ENV"):   # the next steps of this run carry on as a dark-look day
+            with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+                env.write("KANZ_LOOK=\n")
+        ed, proj = dict(ed, project=dark.name), dark
     # RADAR_PARALLEL=1 (cloud): render time slices at once on all cores (cloud/render_parallel.py); otherwise one engine render
     args = [f"projects/{ed['project']}", "--name", date]
     if os.environ.get("RADAR_PARALLEL") == "1":

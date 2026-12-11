@@ -33,6 +33,11 @@ on:
         description: "Test run only: private social test through Zernio (Facebook gets an unpublished draft Reel, X is skipped)"
         type: boolean
         default: false
+      look:
+        description: "Which look: auto = what the repo variable KANZ_LOOK says (today's look while it is empty), news = newspaper, today = today's look"
+        type: choice
+        options: [auto, news, today]
+        default: auto
 concurrency:
   # real runs of one edition queue one after another; every test run gets its own lane, so a stuck test never blocks anything
   group: ${{ (github.event_name == 'push' || inputs.test) && format('test-{0}', github.run_id) || format('close-{0}', github.event.schedule == '35 20,21 * * 1-5' && 'us' || inputs.edition || 'egx') }}
@@ -51,6 +56,7 @@ jobs:
       ED: ${{ github.event.schedule == '35 20,21 * * 1-5' && 'us' || github.event.schedule && 'egx' || inputs.edition }}
       RADAR_OUT: ${{ github.workspace }}/out
       RADAR_PARALLEL: "1"   # render 4 time slices at once (cloud/render_parallel.py); set "0" to fall back to one render
+      KANZ_LOOK: ${{ inputs.look == 'news' && 'news' || inputs.look != 'today' && vars.KANZ_LOOK || '' }}   # empty = today's look (cloud/look.py)
       GH_TOKEN: ${{ github.token }}
       RADAR_TEST: ${{ (inputs.test || github.event_name == 'push') && '1' || '0' }}
       SITE_TEST: ${{ (inputs.site || github.event_name == 'push') && 'true' || 'false' }}

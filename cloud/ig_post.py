@@ -27,10 +27,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import caption  # noqa: E402
+import look  # noqa: E402
 import social_links  # noqa: E402
 
 VERSION = "v23.0"
-COVER_MS = 1000   # the Reel cover: the opening screen with the markets and the day, fully on in both editions from 0.8 to 1.2 s
+COVER_MS = 1800 if look.NEWS else 1000   # the Reel cover: the opening screen with the markets and the day, fully on in both editions from 0.8 to 1.2 s (newspaper look: the headline and both numbers, 1.7 to 2.0 s)
 SECRETS = ("IG_USER_ID", "IG_ACCESS_TOKEN")
 
 
