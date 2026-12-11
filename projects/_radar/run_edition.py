@@ -104,7 +104,9 @@ def wait_for_close(ed):
 def read_market(key, symbol, close_at, warnings, ed_tz):
     q = quote(symbol)
     now = dt.datetime.now(q["tz"])
-    if q["printed"].date() != now.date():
+    if q["printed"].date() != now.date() and os.environ.get("RADAR_TEST") == "1":   # test runs only: a day off still gives a full video to look at
+        warnings.append(f"{key}: no session today, the test shows its last one ({q['printed']:%a %d %b})")
+    elif q["printed"].date() != now.date():
         warnings.append(f"{key}: no session today (last print {q['printed']:%a %d %b}), shown as closed")
         return {"closed": True}, {"key": key, "symbol": symbol, "closed": True, "last_print": q["printed"].isoformat()}
     # the exchange's own clock (Yahoo files some indices under another city's time zone, e.g. FADGI under London)
