@@ -34,7 +34,7 @@ on:
         type: boolean
         default: false
       look:
-        description: "Which look: auto = what the repo variable KANZ_LOOK says (today's look while it is empty), news = newspaper, today = today's look"
+        description: "Which look: auto = newspaper, unless the repo variable KANZ_LOOK says today; news = newspaper; today = the old dark look"
         type: choice
         options: [auto, news, today]
         default: auto
@@ -56,7 +56,7 @@ jobs:
       ED: ${{ github.event.schedule == '35 20,21 * * 1-5' && 'us' || github.event.schedule && 'egx' || inputs.edition }}
       RADAR_OUT: ${{ github.workspace }}/out
       RADAR_PARALLEL: "1"   # render 4 time slices at once (cloud/render_parallel.py); set "0" to fall back to one render
-      KANZ_LOOK: ${{ inputs.look == 'news' && 'news' || inputs.look != 'today' && vars.KANZ_LOOK || '' }}   # empty = today's look (cloud/look.py)
+      KANZ_LOOK: ${{ inputs.look == 'news' && 'news' || inputs.look != 'today' && (vars.KANZ_LOOK || 'news') || '' }}   # newspaper unless the variable or the run says today = the old dark look (cloud/look.py)
       GH_TOKEN: ${{ github.token }}
       RADAR_TEST: ${{ (inputs.test || github.event_name == 'push') && '1' || '0' }}
       SITE_TEST: ${{ (inputs.site || github.event_name == 'push') && 'true' || 'false' }}

@@ -1,1 +1,1 @@
-{"edition": "us", "site": false, "note": "Slack upload test, fast render, retry after GitHub webhook incident, 2026-11-11"}
+{"edition": "us", "site": false, "slack": false, "note": "First GitHub test of the newspaper look, 2026-12-11"}

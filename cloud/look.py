@@ -1,10 +1,11 @@
 """Which look the market-close reels and pictures are made in: one switch, the environment variable KANZ_LOOK.
 
-  empty (or anything unknown)  the dark look: exactly what is made today
+  empty (or anything unknown)  the old dark look
   news                         the newspaper look
 
-In GitHub Actions it comes from the repo variable KANZ_LOOK (Settings -> Secrets and variables -> Actions -> Variables), so switching on or
-back needs no code change; a manual run can pick the look for itself ("look" in Run workflow).
+In GitHub Actions it comes from the repo variable KANZ_LOOK (Settings -> Secrets and variables -> Actions -> Variables), so switching
+needs no code change; a manual run can pick the look for itself ("look" in Run workflow).
+The reels (market-close-reel.yml) are newspaper since 11 Dec 2026 while that variable is empty; set it to today to go back to the dark look.
 The newspaper look never costs a day: if it cannot be made, or its own check fails, the dark look is made instead and the log says so."""
 import os
 import signal
