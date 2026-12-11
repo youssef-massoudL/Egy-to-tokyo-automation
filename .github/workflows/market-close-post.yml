@@ -44,7 +44,7 @@ on:
         type: boolean
         default: false
       look:
-        description: "Which look: auto = what the repo variable KANZ_LOOK says (today's look while it is empty), news = newspaper, today = today's look"
+        description: "Which look: auto = the newspaper look, unless the repo variable KANZ_LOOK says today; news = newspaper, today = the old dark look"
         type: choice
         options: [auto, news, today]
         default: auto
@@ -70,7 +70,9 @@ jobs:
       SLACK_TEST: ${{ inputs.slack && 'true' || 'false' }}
       REDO: ${{ inputs.redo && 'true' || 'false' }}
       PYTHONIOENCODING: utf-8
-      KANZ_LOOK: ${{ inputs.look == 'news' && 'news' || inputs.look != 'today' && vars.KANZ_LOOK || '' }}   # empty = today's look (cloud/look.py)
+      # The newspaper look, live for EGX and Saudi since 13 Dec 2026 (the US picture stays dark, see post/market_post.py). To go back to the
+      # dark look: set the repo variable KANZ_LOOK to today (or pick "today" in Run workflow for one run). If it fails, the dark one is made anyway.
+      KANZ_LOOK: ${{ inputs.look == 'news' && 'news' || inputs.look == 'today' && 'today' || vars.KANZ_LOOK || 'news' }}
       KANZ_DB_URL: ${{ secrets.KANZ_DB_URL }}
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID || secrets.CHANNEL || vars.SLACK_CHANNEL_ID }}

@@ -32,7 +32,7 @@ from zoneinfo import ZoneInfo
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "cloud"))
-import look  # noqa: E402  (KANZ_LOOK=news: the newspaper picture for EGX and Saudi; empty: the dark one, as always)
+import look  # noqa: E402  (KANZ_LOOK=news: the newspaper picture for EGX and Saudi, what the workflow sets; anything else: the dark one)
 
 MARKETS = {
     "egx": {
