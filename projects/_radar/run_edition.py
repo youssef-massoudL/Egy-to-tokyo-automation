@@ -51,15 +51,15 @@ MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "�
 MAX_MOVE = 8.0   # a daily index move above this is held for a human look
 
 
-def quote(symbol):
+def quote(symbol, tries=5):
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=5d&interval=1d"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    for attempt in range(5):  # a dropped request must not kill a scheduled run
+    for attempt in range(tries):  # a dropped request must not kill a scheduled run
         try:
             res = json.load(urllib.request.urlopen(req, timeout=25))["chart"]["result"][0]
             break
         except OSError as e:
-            if attempt == 4:
+            if attempt == tries - 1:
                 raise
             print(f"  {symbol}: {e}, retrying", flush=True)
             time.sleep(15)
@@ -70,6 +70,26 @@ def quote(symbol):
     earlier = [c for d, c in bars if d < printed.date()]
     prev = earlier[-1] if earlier else meta.get("chartPreviousClose")   # some indices return one bar: the meta then holds the previous close
     return {"symbol": symbol, "last": meta["regularMarketPrice"], "prev": prev, "printed": printed, "tz": tz}
+
+
+def futures(root, exchange):
+    """Oil and gold: Yahoo's BZ=F / GC=F jumps to the next month's contract once in a while, and that day its previous close still belongs to
+    the old contract (11 Dec 2026: Brent -7.9% shown, -5.6% real). So the change is taken from the month contract it is really quoting."""
+    q = quote(f"{root}=F")
+    near = []
+    for ahead in range(5):
+        y, m = divmod(q["printed"].year * 12 + q["printed"].month - 1 + ahead, 12)
+        try:
+            c = quote(f"{root}{'FGHJKMNQUVXZ'[m]}{y % 100:02d}.{exchange}", tries=1)
+        except Exception:  # noqa: BLE001 - expired or not listed: not the one
+            continue
+        if c["prev"] and c["printed"].date() == q["printed"].date():
+            near.append((abs(c["last"] / q["last"] - 1), c))
+    gap, c = min(near, key=lambda x: x[0], default=(1, None))
+    if gap < 0.003 and abs(c["prev"] / q["prev"] - 1) > 0.001:
+        print(f"  {root}=F is now {c['symbol']}: previous close {c['prev']:.2f} used, not {q['prev']:.2f} (the old contract)", flush=True)
+        q["prev"] = c["prev"]
+    return q
 
 
 def wait_for_close(ed):
@@ -131,7 +151,7 @@ def fetch(name, gold_pct=None):
     if mk[ed["home"]].get("closed"):
         print(f"{ed['home']} did not trade today, no reel.")
         sys.exit(3)
-    b, g = quote("BZ=F"), quote("GC=F")
+    b, g = futures("BZ", "NYM"), futures("GC", "CMX")
     brent = {"price": f"{b['last']:.2f}", "pct": round((b["last"] / b["prev"] - 1) * 100, 2)}
     gold = {"pct": round((g["last"] / g["prev"] - 1) * 100, 2) if gold_pct is None else gold_pct}
     rows += [{"key": "brent", "symbol": "BZ=F", "last": b["last"], "prev": b["prev"], "pct": brent["pct"]},
