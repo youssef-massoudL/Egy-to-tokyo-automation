@@ -43,6 +43,11 @@ on:
         description: "Test run only: private social test through Zernio (Facebook gets an unpublished draft, the rest is skipped)"
         type: boolean
         default: false
+      look:
+        description: "Which look: auto = what the repo variable KANZ_LOOK says (today's look while it is empty), news = newspaper, today = today's look"
+        type: choice
+        options: [auto, news, today]
+        default: auto
 concurrency:
   group: ${{ (github.event_name == 'push' || inputs.test) && format('post-test-{0}', github.run_id) || 'close-post' }}
   cancel-in-progress: false
@@ -65,6 +70,7 @@ jobs:
       SLACK_TEST: ${{ inputs.slack && 'true' || 'false' }}
       REDO: ${{ inputs.redo && 'true' || 'false' }}
       PYTHONIOENCODING: utf-8
+      KANZ_LOOK: ${{ inputs.look == 'news' && 'news' || inputs.look != 'today' && vars.KANZ_LOOK || '' }}   # empty = today's look (cloud/look.py)
       KANZ_DB_URL: ${{ secrets.KANZ_DB_URL }}
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID || secrets.CHANNEL || vars.SLACK_CHANNEL_ID }}

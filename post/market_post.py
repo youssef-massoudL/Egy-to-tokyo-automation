@@ -31,6 +31,8 @@ from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "cloud"))
+import look  # noqa: E402  (KANZ_LOOK=news: the newspaper picture for EGX and Saudi; empty: the dark one, as always)
 
 MARKETS = {
     "egx": {
@@ -794,7 +796,12 @@ def main():
         compose_us(data, cfg, now, H)
     folder.mkdir(parents=True, exist_ok=True)
     wide, tall = folder / f"{stem}_wide.png", folder / f"{stem}_tall.png"
-    render(data, wide, tall)
+    news = False
+    if look.NEWS and m in ("egx", "tasi"):
+        import news_post
+        news = news_post.make(m, cfg, now, idx, br, f, wide, tall)
+    if not news:
+        render(data, wide, tall)
     (folder / f"{stem}_data.json").write_text(json.dumps({"data": data, "facts": {k: str(v) for k, v in f.items()}, "indices": idx},
                                                          ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     md = [f"# Validation: {m.upper()} close post, {today}", f"Status: {status}", ""] + [f"- {n}" for n in notes] + \

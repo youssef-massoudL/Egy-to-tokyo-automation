@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Kanz market close post, newspaper</title>
+<style>
+/* Kanz market-close picture, newspaper look. Data comes from window.POST (written by news_post.py); layout "wide" = 1920x1080, "tall" = 1080x1920
+   CSS px, screenshotted at 2.67x / 2x. Measurements follow the approved newspaper page (11 Dec 2026). Purple = up, red = down, ink = unchanged.
+   window.READY = list of problems (text cut, overlapping or not loaded); anything in it and the dark picture is made instead. */
+@font-face{font-family:T;src:url(../brand/fonts/ThmanyahDisplay-Bold.woff2)}
+@font-face{font-family:I;src:url(../brand/fonts/IBM-Medium.ttf)}
+@font-face{font-family:IR;src:url(../brand/fonts/IBM-Regular.ttf)}
+:root{--ink:#17121c;--up:#54188a;--dn:#c2321f;--mut:#5d5566;--box:#e4ddd1;--rule:#a39a92}
+*{box-sizing:border-box;margin:0}
+body{font-family:I;color:var(--ink);overflow:hidden}
+#s{position:relative;overflow:hidden;background:#f1ece2 center/100% 100% no-repeat;background-blend-mode:multiply}
+#s.tall{width:1080px;height:1920px;background-image:url(assets/paper-news-tall.webp)}
+#s.wide{width:1920px;height:1080px;background-image:url(assets/paper-news-wide.webp)}
+#s>*{position:absolute}
+bdi{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.t{font-family:T;font-weight:700;line-height:1.16;white-space:nowrap}
+.up{color:var(--up)} .dn{color:var(--dn)} .fl{color:var(--ink)}
+.sg{font-weight:inherit;-webkit-text-stroke:.03em currentColor;margin-right:.02em}
+.logo{filter:brightness(0)}
+.c{left:0;right:0;text-align:center}
+.fit{display:inline-block;white-space:nowrap}
+.box{background:var(--box);border:2px solid var(--ink);overflow:hidden}
+.box:before{content:"";position:absolute;inset:0;background:radial-gradient(var(--ink) 1.1px,transparent 1.5px) 0 0/7px 7px;opacity:.1}
+.box>*{position:absolute}
+.hemi{width:600px;height:450px}.hemi>*{position:absolute}
+.cnt{width:200px;top:328px;text-align:center}.cnt b{display:block;font:700 74px/1 T}.cnt span{font-size:30px;line-height:1.3;color:var(--ink)}
+.row{display:flex;justify-content:space-between;border-bottom:1.5px solid var(--rule);white-space:nowrap}
+.row b{font-family:T;font-weight:700;line-height:1.3}
+.bar{display:flex;direction:ltr;border:2px solid var(--ink);color:#fff;overflow:hidden}
+.bar div{display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.bar .d{background:repeating-linear-gradient(45deg,#c2321f 0 7px,#a82815 7px 9px)}
+.bar .u{background:repeating-linear-gradient(-45deg,#54188a 0 7px,#43106f 7px 9px);justify-content:flex-end;flex:1}
+.bar b{font-family:T;font-weight:700;line-height:1}.bar span{direction:rtl}
+.n{text-wrap:balance}.n bdi{display:inline}
+.mut{color:var(--mut);white-space:nowrap}
+</style>
+</head>
+<body><div id="s"></div>
+<script>
+const P = window.POST, S = document.getElementById("s"), wide = P.layout === "wide";
+S.className = P.layout;
+const at = (st, html, cls = "") => `<div class="${cls}" style="${st}">${html}</div>`;
+// one dot per company on a half circle: rising from the right, unchanged in the middle, falling on the left. As many rows as the market needs
+function hemi() {
+  const { up, flat, total } = P.dots, cx = 292, cy = 292, R1 = total > 60 ? 254 : 242;
+  let best = null;
+  for (let k = 1; k <= 14; k++) {
+    const R0 = 122, radii = k === 1 ? [R1] : Array.from({ length: k }, (_, i) => R0 + (i * (R1 - R0)) / (k - 1)), sum = radii.reduce((a, b) => a + b, 0);
+    const gap = Math.min(k === 1 ? 120 : (R1 - R0) / (k - 1), (Math.PI * sum) / Math.max(1, total - k));
+    if (!best || gap > best.gap) best = { gap, radii, sum };
+  }
+  const n = best.radii.map((r) => Math.max(1, Math.round((total * r) / best.sum)));
+  n[n.length - 1] += total - n.reduce((a, b) => a + b, 0);
+  const D = [];
+  best.radii.forEach((r, j) => { for (let i = 0; i < n[j]; i++) D.push([n[j] > 1 ? (i / (n[j] - 1)) * Math.PI : Math.PI / 2, r]); });
+  D.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const r = Math.min(23, best.gap * 0.41), sw = Math.min(3, r * 0.16);
+  const dots = D.map(([a, q], i) => `<circle cx="${(cx + Math.cos(a) * q).toFixed(1)}" cy="${(cy - Math.sin(a) * q).toFixed(1)}" r="${r.toFixed(1)}" fill="${i < up ? "#54188a" : i < up + flat ? "#f7f3ea" : "#c2321f"}" stroke="#17121c" stroke-width="${sw.toFixed(1)}"/>`).join("");
+  const C = (x, v, t, c) => `<div class="cnt ${c}" style="left:${x - 100}px"><b>${v}</b><span>${t}</span></div>`;
+  return `<svg width="600" height="330" style="left:0;top:0">${dots}</svg><div style="left:${cx - 90}px;width:180px;top:212px;text-align:center;font:700 64px/1 T">${total}<div style="font:28px/1.3 I">${P.dots.unit}</div></div>` +
+    C(cx + 172, up, "طلعت", "up") + C(cx, flat, "ثابتة", "fl") + C(cx - 172, P.dots.down, "نزلت", "dn");
+}
+const rows = (list, st, b) => list.map(([k, v]) => `<div class="row" style="${st}"><span class="k">${k}</span><b style="font-size:${b}px">${v}</b></div>`).join("");
+const sh = P.share;
+if (!wide) {
+  // a thin slice has no room for its number: it goes to the label under the bar
+  const inBar = (v) => v >= 14, lab = (t, v) => t + (inBar(v) ? "" : ` <b class="t" style="font-size:36px">${v}٪</b>`);
+  S.innerHTML = `<img class="logo" src="assets/kanz-white.png" style="left:425px;top:138px;width:230px">` +   // one header for all newspaper work: name, logo, date, thick + thin line
+    at("right:60px;top:150px;height:48px;line-height:44px", `<span class="fit" data-max="336" data-min="32" style="font-size:44px">${P.strip}</span>`, "t") + at("left:60px;top:154px;font-size:30px;line-height:1.2;white-space:nowrap", P.date) +
+    at("left:60px;top:218px;width:960px;height:11px;border-top:6px solid;border-bottom:2px solid", "") +
+    at("top:252px;height:150px;line-height:146px", `<span class="fit" data-max="960" data-min="74" style="font-size:126px">${P.head}</span>`, "t c") +
+    at("top:424px;height:58px;line-height:54px", `<span class="fit" data-max="960" data-min="29" style="font-size:36px">${P.sub_tall}</span>`, "c") +
+    at("left:60px;top:496px;width:960px;height:452px", `<div class="hemi" style="left:0;top:0">${hemi()}</div><div class="t" style="right:24px;top:116px;height:126px;line-height:126px"><span class="fit" data-max="336" data-min="70" style="font-size:108px">${P.box.value}</span></div><div style="right:30px;top:268px;font-size:38px;white-space:nowrap">${P.box.label}</div>`, "box") +
+    at("left:560px;top:976px;width:460px", at("font-size:50px;line-height:1.3;margin-bottom:6px", P.main_title, "t") + rows(P.main, "padding:5px 0;font-size:30px;align-items:baseline", 42)) +
+    at("left:60px;top:976px;width:440px", at("font-size:50px;line-height:1.3;margin-bottom:6px", `<span class="fit" data-max="440" data-min="38">${P.five_title}</span>`, "t") + rows(P.five, "padding:5px 0;font-size:25px;align-items:baseline", 42)) +
+    at("left:530px;top:986px;width:2px;height:372px;background:var(--ink)", "") +
+    at("left:60px;top:1420px;width:960px;border-top:4px solid;padding-top:16px", at("font-size:62px;line-height:1.25", sh.title, "t")) +
+    at("left:60px;top:1534px;width:960px;height:110px", `<div class="d" style="width:${sh.down}%;${sh.down ? "" : "display:none;"}padding-left:26px"><b style="font-size:66px">${inBar(sh.down) ? sh.down + "٪" : ""}</b></div><div class="u" style="${sh.up ? "" : "display:none;"}padding-right:26px"><b style="font-size:66px">${inBar(sh.up) ? sh.up + "٪" : ""}</b></div>`, "bar") +
+    (sh.down ? at("left:64px;top:1656px;font-size:30px;white-space:nowrap", lab(sh.down_label, sh.down)) : "") + (sh.up ? at("right:64px;top:1656px;font-size:30px;white-space:nowrap", lab(sh.up_label, sh.up)) : "") +
+    at("right:60px;top:1742px;width:960px;border-top:2px solid;padding-top:14px;font-size:25px;line-height:1.6", P.foot_tall.map((x) => `<div><span class="fit" data-max="960" data-min="21">${x}</span></div>`).join(""), "mut");
+} else {
+  // label and number together when the slice has room, then a short label, then the number alone
+  const seg = (v, full, short) => `<b style="font-size:50px">${v >= 5 ? v + "٪" : ""}</b><span style="font-size:27px">${v >= 26 ? full : v >= 16 ? short : ""}</span>`;
+  const note = ([h, t], i) => at(`left:${[1300, 680, 60][i]}px;top:872px;width:560px`, `<div class="t" style="line-height:50px;height:50px"><span class="fit" data-max="560" data-min="28" style="font-size:38px">${h}</span></div><div class="n" style="font-size:25px;line-height:1.5;margin-top:4px">${t}</div>`);
+  S.innerHTML = `<img class="logo" src="assets/kanz-white.png" style="left:845px;top:26px;width:230px">` + at("right:60px;top:36px;font-size:44px;line-height:1;white-space:nowrap", P.strip, "t") + at("left:60px;top:38px;font-size:30px;line-height:1.2;white-space:nowrap", P.date) +
+    at("left:60px;top:100px;width:1800px;height:11px;border-top:6px solid;border-bottom:2px solid", "") +
+    at("top:116px;height:130px;line-height:128px", `<span class="fit" data-max="1700" data-min="80" style="font-size:110px">${P.head}</span>`, "t c") +
+    at("top:258px;height:50px;line-height:46px", `<span class="fit" data-max="1780" data-min="26" style="font-size:32px">${P.sub_wide}</span>`, "c") +
+    at("left:900px;top:326px;width:960px;height:428px", `<div class="hemi" style="left:12px;top:-4px;transform:scale(.93);transform-origin:0 0">${hemi()}</div><div class="t" style="right:24px;top:100px;height:126px;line-height:126px"><span class="fit" data-max="352" data-min="70" style="font-size:108px">${P.box.value}</span></div><div style="right:30px;top:258px;font-size:36px;white-space:nowrap">${P.box.label}</div>`, "box") +
+    at("left:485px;top:322px;width:385px", at("font-size:46px;line-height:1.25;height:62px", P.main_title, "t") + rows(P.main, "height:66px;align-items:center;font-size:27px", 42)) +
+    at("left:60px;top:322px;width:385px", at("font-size:46px;line-height:1.25;height:62px", `<span class="fit" data-max="385" data-min="36">${P.five_title}</span>`, "t") + rows(P.five, "height:66px;align-items:center;font-size:21px", 38)) +
+    at("left:464px;top:332px;width:2px;height:416px;background:var(--ink)", "") +
+    at("right:60px;top:776px;font-size:50px;line-height:72px", `<span class="fit" data-max="500" data-min="36">${sh.title}</span>`, "t") +
+    at("left:60px;top:776px;width:1270px;height:72px", `<div class="d" style="width:${sh.down}%;${sh.down ? "" : "display:none;"}gap:18px;padding-left:22px">${seg(sh.down, sh.down_label, "نزلت")}</div><div class="u" style="${sh.up ? "" : "display:none;"}gap:16px;padding-right:20px;flex-direction:row-reverse;justify-content:flex-start">${seg(sh.up, sh.up_label, "طلعت")}</div>`, "bar") +
+    P.notes.map(note).join("") + P.notes.slice(1).map((_, i) => at(`left:${[1270, 650][i]}px;top:884px;width:2px;height:116px;background:var(--ink)`, "")).join("") +
+    at("right:60px;top:1014px;width:1800px;border-top:1.5px solid;padding-top:7px;font-size:17.5px;line-height:1.45", P.foot_wide.map((x) => `<div>${x}</div>`).join(""), "mut");
+}
+// fit every long line to its place, then look for anything still cut or overlapping
+async function ready() {
+  const bad = [];
+  await Promise.all(["T", "I", "IR"].map((f) => document.fonts.load(`40px ${f}`, "كنز 12")));
+  for (const f of ["T", "I"]) if (!document.fonts.check(`40px ${f}`, "كنز 12")) bad.push(`font ${f} not loaded`);
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => bad.push(`picture ${i.src.split("/").pop()} not loaded`))));
+  document.querySelectorAll(".fit").forEach((e) => {
+    const max = +e.dataset.max, min = +e.dataset.min; let fs = parseFloat(getComputedStyle(e).fontSize);
+    while (e.offsetWidth > max && fs > min) { fs -= 1; e.style.fontSize = fs + "px"; }
+    if (e.offsetWidth > max + 1) bad.push(`too long: ${e.textContent}`);
+  });
+  // the dots under a final ي must not touch the line below the headline
+  const [H, L] = document.querySelectorAll("#s>.c"), hs = H.querySelector(".fit"), ls = L.querySelector(".fit"), pen = document.createElement("canvas").getContext("2d");
+  const ink = (e) => {   // where the drawn letters start and end, on the page
+    const cs = getComputedStyle(e), mark = document.createElement("i"); mark.style.cssText = "display:inline-block;width:0;height:0"; e.appendChild(mark);
+    const base = mark.getBoundingClientRect().bottom; mark.remove(); pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = pen.measureText(e.textContent); return [base - m.actualBoundingBoxAscent, base + m.actualBoundingBoxDescent];
+  };
+  const touch = () => ink(hs)[1] > ink(ls)[0] - 3;
+  for (let k = 0; touch() && k < 8; k++) L.style.top = parseFloat(L.style.top) + 1 + "px";
+  for (let fs = parseFloat(getComputedStyle(hs).fontSize); touch() && fs > +hs.dataset.min; fs--) hs.style.fontSize = fs + "px";
+  if (touch()) bad.push("the headline touches the line under it");
+  document.querySelectorAll(".row").forEach((r) => {   // label and number never touch
+    const k = r.querySelector(".k"); let fs = parseFloat(getComputedStyle(k).fontSize);
+    const room = () => r.clientWidth - r.querySelector("b").offsetWidth - k.offsetWidth;
+    while (room() < 12 && fs > 17) { fs -= 0.5; k.style.fontSize = fs + "px"; }
+    if (room() < 6) bad.push(`row too long: ${r.textContent}`);
+  });
+  document.querySelectorAll(".n").forEach((e) => { if (e.offsetHeight > 80) bad.push(`note over two lines: ${e.textContent}`); });
+  document.querySelectorAll(".bar div").forEach((e) => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "none") bad.push(`bar label cut: ${e.textContent}`); });
+  document.querySelectorAll("#s>*, .mut>div").forEach((e) => {
+    const r = e.getBoundingClientRect(), w = S.offsetWidth;
+    if (r.left < -1 || r.right > w + 1 || r.bottom > S.offsetHeight + 1 || e.scrollWidth > e.clientWidth + 2) bad.push(`cut by the page: ${e.textContent.trim().slice(0, 60)}`);
+  });
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return bad;
+}
+window.READY = ready();
+</script>
+</body>
+</html>
