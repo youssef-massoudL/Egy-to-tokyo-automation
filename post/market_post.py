@@ -48,12 +48,12 @@ MARKETS = {
         "logo": {"xchg": "egx-logo.png", "kanz": [84, 38, 56], "box": [358.2, 30.9, 77.7]},
         "indices": [  # (TradingView symbol, bar label, short name for text)
             ("EGX:EGX30", "أكبر 30 شركة EGX30", "أكبر 30 شركة"),
-            ("EGX:EGX30CAPPED", "أكبر 30 شركة بسقف للأوزان", "مؤشر الأوزان المحددة"),
+            ("EGX:EGX30CAPPED", "مؤشر الثلاثيني محدد الأوزان", "مؤشر الثلاثيني محدد الأوزان"),
             ("FTSE:WIEGY", "مؤشر فوتسي مصر", "فوتسي مصر"),
             ("EGX:EGX100EWI", "أكبر 100 شركة EGX100", "أكبر 100 شركة"),
             ("EGX:EGX70EWI", "الشركات المتوسطة والصغيرة EGX70", "الشركات المتوسطة والصغيرة"),
         ],
-        "masc": ("مؤشر الأوزان المحددة", "فوتسي مصر"),   # take a masculine verb (هبط / صعد)
+        "masc": ("مؤشر الثلاثيني محدد الأوزان", "فوتسي مصر"),   # take a masculine verb (هبط / صعد)
     },
     "tasi": {
         "tz": "Asia/Riyadh", "city": "الرياض", "currency": "بالريال", "home": "TADAWUL:TASI", "kanz": ("TADAWUL", "TASI"),
