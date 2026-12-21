@@ -203,12 +203,12 @@ const open = LAND.filter((c) => !c.m.closed).sort((a, b) => Math.abs(b.m.pct) - 
 // C.home (the Cairo edition): our own market always opens, then the other side of the day
 const one = open.find((c) => c.lead === C.home) || open[0], rest = open.filter((c) => c !== one), flat = C.home && Math.abs(one.m.pct) < 0.1;
 const two = flat || !(nUp && nDn) ? rest[0] : rest.find((c) => c.dir !== one.dir) || rest[0];
-const verb = { up: "طلعت", dn: "نزلت", cl: "ثابتة" }, w = (t, d) => `<span class="${d}">${t}</span>`;
+const verb = { up: "زادت", dn: "نزلت", cl: "ثابتة" }, w = (t, d) => `<span class="${d}">${t}</span>`;
 const all = live.length === STOPS.length && (nUp === live.length || nDn === live.length), sure = all && open[0].idx.includes(big.k);   // "the most" only when that country really has the day's biggest move
 const HL = D.headline || (!two ? [one.dir === "cl" ? `${one.name} مكانها…` : `${one.name} ${w(verb[one.dir], one.dir)}…`, "والباقي مغلق"]   // the only country that traded
   : flat ? [`${one.name} مكانها…`, `و${two.name} ${w(verb[two.dir], two.dir)}`] : two.dir !== one.dir ? [`${one.name} ${w(verb[one.dir], one.dir)}…`, `و${two.name} ${w(verb[two.dir], two.dir)}`]
   : !sure ? [`${one.name} ${w(verb[one.dir], one.dir)}…`, `و${two.name} ${w("كمان", two.dir)}`]   // the two agree but not every market does (or one is closed): never say "all"
-  : [`كله ${w(one.dir === "up" ? "طلع" : "نزل", one.dir)}…`, `و${open[0].name} ${w("الأكتر", one.dir)}`]);
+  : [`كله ${w(one.dir === "up" ? "زاد" : "نزل", one.dir)}…`, `و${open[0].name} ${w("الأكتر", one.dir)}`]);
 const hl = el("a h", op, HL.join("<br>"), { right: "70px", top: "286px", fontSize: "146px", lineHeight: "1.18", textAlign: "right" });
 document.fonts.ready.then(() => { const k = 940 / hl.offsetWidth; if (k < 1) hl.style.fontSize = Math.floor(146 * k) + "px"; });   // long names
 [[one, C.open[0], 0], [two, C.open[1], 1.05]].filter(([c]) => c).forEach(([c, o, at]) => {
@@ -269,7 +269,7 @@ function rowsBoard() {
 let gx = 70; if (nUp && nDn && nFl) fin.classList.add("three");
 [["up", nUp], ["dn", nDn], ["cl", nFl]].filter((g) => g[1]).sort((a, b) => b[1] - a[1]).forEach(([d, n]) => {
   const box = el("a cnt", fin, "", { right: gx + "px", top: "272px" }), a = el("h n " + d, box, "0");
-  el("h w", box, n === 1 ? { up: "طلع", dn: "نزل", cl: "ثابت" }[d] : verb[d]);
+  el("h w", box, n === 1 ? { up: "زاد", dn: "نزل", cl: "ثابت" }[d] : verb[d]);
   const hits = ORDER.map((s, i) => (s.dir === d ? MV + i * GAP + DUR * 0.6 : 0)).filter(Boolean);
   every((t) => { const k = hits.filter((h) => t >= h).length; a.textContent = k; a.style.transform = `translateY(${k ? -14 * (1 - clamp((t - hits[k - 1]) / 0.16)) : 0}px)`; });
   gx += nUp && nDn && nFl ? 330 : 470;

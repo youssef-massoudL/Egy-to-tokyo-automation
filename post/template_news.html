@@ -63,7 +63,7 @@ function hemi() {
   const dots = D.map(([a, q], i) => `<circle cx="${(cx + Math.cos(a) * q).toFixed(1)}" cy="${(cy - Math.sin(a) * q).toFixed(1)}" r="${r.toFixed(1)}" fill="${i < up ? "#54188a" : i < up + flat ? "#f7f3ea" : "#c2321f"}" stroke="#17121c" stroke-width="${sw.toFixed(1)}"/>`).join("");
   const C = (x, v, t, c) => `<div class="cnt ${c}" style="left:${x - 100}px"><b>${v}</b><span>${t}</span></div>`;
   return `<svg width="600" height="330" style="left:0;top:0">${dots}</svg><div style="left:${cx - 90}px;width:180px;top:212px;text-align:center;font:700 64px/1 T">${total}<div style="font:28px/1.3 I">${P.dots.unit}</div></div>` +
-    C(cx + 172, up, "طلعت", "up") + C(cx, flat, "ثابتة", "fl") + C(cx - 172, P.dots.down, "نزلت", "dn");
+    C(cx + 172, up, "زادت", "up") + C(cx, flat, "ثابتة", "fl") + C(cx - 172, P.dots.down, "نزلت", "dn");
 }
 const rows = (list, st, b) => list.map(([k, v]) => `<div class="row" style="${st}"><span class="k">${k}</span><b style="font-size:${b}px">${v}</b></div>`).join("");
 const sh = P.share;
@@ -96,7 +96,7 @@ if (!wide) {
     at("left:60px;top:322px;width:385px", at("font-size:46px;line-height:1.25;height:62px", `<span class="fit" data-max="385" data-min="36">${P.five_title}</span>`, "t") + rows(P.five, "height:66px;align-items:center;font-size:21px", 38)) +
     at("left:464px;top:332px;width:2px;height:416px;background:var(--ink)", "") +
     at("right:60px;top:776px;font-size:50px;line-height:72px", `<span class="fit" data-max="500" data-min="36">${sh.title}</span>`, "t") +
-    at("left:60px;top:776px;width:1270px;height:72px", `<div class="d" style="width:${sh.down}%;${sh.down ? "" : "display:none;"}gap:18px;padding-left:22px">${seg(sh.down, sh.down_label, "نزلت")}</div><div class="u" style="${sh.up ? "" : "display:none;"}gap:16px;padding-right:20px;flex-direction:row-reverse;justify-content:flex-start">${seg(sh.up, sh.up_label, "طلعت")}</div>`, "bar") +
+    at("left:60px;top:776px;width:1270px;height:72px", `<div class="d" style="width:${sh.down}%;${sh.down ? "" : "display:none;"}gap:18px;padding-left:22px">${seg(sh.down, sh.down_label, "نزلت")}</div><div class="u" style="${sh.up ? "" : "display:none;"}gap:16px;padding-right:20px;flex-direction:row-reverse;justify-content:flex-start">${seg(sh.up, sh.up_label, "زادت")}</div>`, "bar") +
     P.notes.map(note).join("") + P.notes.slice(1).map((_, i) => at(`left:${[1270, 650][i]}px;top:884px;width:2px;height:116px;background:var(--ink)`, "")).join("") +
     at("right:60px;top:1014px;width:1800px;border-top:1.5px solid;padding-top:7px;font-size:17.5px;line-height:1.45", P.foot_wide.map((x) => `<div>${x}</div>`).join(""), "mut");
 }

@@ -100,7 +100,7 @@ def page(m, cfg, now, idx, br, f):
     elif since and since["gap"] >= 5:
         head, hk = f"{best} إغلاق من {dm(since['date'])}", "since"
     elif 2 * (up if fall else dn) > total:
-        head, hk = f"المؤشر {went} وأغلب الشركات {'طلعت' if fall else 'نزلت'}", "breadth"
+        head, hk = f"المؤشر {went} وأغلب الشركات {'زادت' if fall else 'نزلت'}", "breadth"
     else:
         head, hk = f"{W['noun']} {went}{'ت' if W['fem'] else ''} {pc(pct)}", "move"
 
@@ -130,7 +130,7 @@ def page(m, cfg, now, idx, br, f):
     # ---- where the trading went (same split as the dark picture: rising against not rising)
     vd, vu = br["vol_down_pct"], br["vol_up_pct"]
     share = {"title": "التداول راح للي ما طلعش" if vd >= 55 else "التداول راح للي طلع" if vu >= 55 else "التداول اتقسم بين الاتنين",
-             "down": vd, "up": vu, "down_label": "شركات نزلت أو ثابتة" if flat else "شركات نزلت", "up_label": "شركات طلعت"}
+             "down": vd, "up": vu, "down_label": "شركات نزلت أو ثابتة" if flat else "شركات نزلت", "up_label": "شركات زادت"}
 
     # ---- three short notes (wide page)
     base_day, pw = DAYS[f["week_base_date"].weekday()], f["prev_week_pct"]
